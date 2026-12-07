@@ -1,9 +1,9 @@
 ---
 name: deploy-platform
-description: Deploy this AgentOS to Fly.io with scripts/fly, configure JWT verification, and verify the public service. Use for first deployment, redeployment, or production configuration changes on Fly.
+description: Deploy this AgentOS to Fly.io with its deployment scripts, turn on sign-in and check the live platform. Use when the person wants the platform live or in production, wants to redeploy or update what is deployed, or wants a production setting or credential changed.
 ---
 
-# Deploy the Platform to Fly.io
+# Deploy the platform on Fly.io
 
 Read `AGENTS.md`, the [README deployment section](../../../README.md#deploy-in-production),
 `fly.toml` and `scripts/fly/`. The deploy layer is four scripts: `up.sh` provisions
