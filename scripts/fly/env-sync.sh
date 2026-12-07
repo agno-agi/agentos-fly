@@ -87,6 +87,11 @@ ${line}"
     current_value="${current_value%\'}"
 
     case "$current_key" in
+        MCP_CONNECT_SECRET)
+            current_key=""
+            current_value=""
+            continue
+            ;;
         AWS_PROFILE)
             # Names a profile on this machine; meaningless inside the container.
             echo -e "${DIM}  Skipping AWS_PROFILE (host-only; give the app AWS credentials directly)${NC}"

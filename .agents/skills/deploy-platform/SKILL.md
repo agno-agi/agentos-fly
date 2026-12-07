@@ -8,7 +8,7 @@ description: Deploy this AgentOS to Fly.io with scripts/fly, configure JWT verif
 Read `AGENTS.md`, the [README deployment section](../../../README.md#deploy-in-production),
 `fly.toml` and `scripts/fly/`. The deploy layer is four scripts: `up.sh` provisions
 and deploys, `redeploy.sh` ships code, `env-sync.sh` uploads settings and `down.sh`
-tears everything down. Never print credentials, `DB_PASS` or `MCP_CONNECT_SECRET`.
+tears everything down. Never print credentials or database passwords.
 The JWT verification key is public and may be shared.
 
 ## 1. Prepare
