@@ -20,8 +20,7 @@
 #    Fly app names are global, so this generates `agentos-<suffix>` and
 #    records it in fly.toml. The public URL is predictable pre-deploy
 #    (https://<app>.fly.dev), so AGENTOS_URL is set before the first deploy.
-#    Generates MCP_CONNECT_SECRET (chat-app OAuth) into the env file when
-#    missing, and pauses for JWT_VERIFICATION_KEY/JWT_JWKS_FILE when
+#    Pauses for JWT_VERIFICATION_KEY/JWT_JWKS_FILE when
 #    production auth would otherwise prevent the first deploy from serving.
 #
 #    Region defaults to iad (FLY_REGION=<region> to override); org defaults
@@ -271,19 +270,6 @@ sed -i.bak -E "s|^  AGENTOS_URL = .*|  AGENTOS_URL = \"${APP_URL}\"|" fly.toml &
 persist_env_var AGENTOS_URL "$APP_URL" "$ENV_FILE"
 echo -e "${DIM}Set AGENTOS_URL=${APP_URL} (fly.toml${ENV_FILE:+ + ${ENV_FILE}})${NC}"
 
-# MCP OAuth — claude.ai and ChatGPT (web) connect over OAuth only, and the
-# consent page is gated by MCP_CONNECT_SECRET, so the user must create the secret manually.
-# We generate a secret on behalf of the user when the env file doesn't have one.
-# Delivered as a Fly secret below — NEVER via fly.toml, which is committed.
-if [[ -z "$MCP_CONNECT_SECRET" ]]; then
-    MCP_CONNECT_SECRET="$(openssl rand -base64 32)"
-    export MCP_CONNECT_SECRET
-    ENV_FILE="${ENV_FILE:-.env.production}"
-    [[ -f "$ENV_FILE" ]] || : > "$ENV_FILE"
-    persist_env_var MCP_CONNECT_SECRET "$MCP_CONNECT_SECRET" "$ENV_FILE"
-    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Fly secret (shown in the summary below)${NC}"
-fi
-
 echo ""
 echo -e "${ORANGE}▸${NC} ${BOLD}Creating Postgres (${PG_APP_NAME})${NC}"
 # pgvector: the stock postgres-flex image does NOT ship pgvector, and AgentOS
@@ -355,8 +341,6 @@ SECRET_ARGS=(
 # Only set DB_PASS when this run created the cluster; on reuse the existing
 # secret already matches the database.
 [[ -n "$DB_PASSWORD" ]] && SECRET_ARGS+=("DB_PASS=${DB_PASSWORD}")
-# Generated above (or carried in the env file) — the consent-page secret for MCP OAuth.
-[[ -n "$MCP_CONNECT_SECRET" ]] && SECRET_ARGS+=("MCP_CONNECT_SECRET=${MCP_CONNECT_SECRET}")
 [[ -n "$PARALLEL_API_KEY" ]] && SECRET_ARGS+=("PARALLEL_API_KEY=${PARALLEL_API_KEY}")
 [[ -n "$RUNTIME_ENV" ]] && SECRET_ARGS+=("RUNTIME_ENV=${RUNTIME_ENV}")
 [[ -n "$JWT_JWKS_FILE" ]] && SECRET_ARGS+=("JWT_JWKS_FILE=${JWT_JWKS_FILE}")
@@ -368,8 +352,8 @@ SECRET_ARGS=(
 # Coding-agent host settings: GitHub access and the AgentCore sandbox. Only values
 # written in the env file are uploaded, as env-sync.sh does — AWS keys exported in
 # this shell are usually provisioning credentials and must stay local.
-for key in GH_TOKEN GITHUB_READ_TOKEN GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME \
-    GIT_COMMITTER_EMAIL AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
+for key in AGENTOS_PROACTIVE_CHANNEL CLAUDE_1_OAUTH_TOKEN CODEX_1_AUTH_JSON CODEX_1_ACCESS_TOKEN GH_TOKEN GITHUB_READ_TOKEN GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME \
+    GIT_COMMITTER_EMAIL AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN \
     AGENTCORE_RUNTIME_ARN AGENTCORE_CHECKPOINT_BUCKET AGENTCORE_CHECKPOINT_PREFIX; do
     [[ -n "$ENV_FILE" && -n "${!key}" ]] && grep -qE "^${key}=" "$ENV_FILE" && SECRET_ARGS+=("${key}=${!key}")
 done
@@ -436,11 +420,10 @@ echo -e "${DIM}URL:            ${APP_URL}${NC}"
 echo -e "${DIM}Logs:           ${FLY} logs --app ${APP_NAME}${NC}"
 echo -e "${DIM}Sync env vars:  ./scripts/fly/env-sync.sh${NC}"
 [[ -n "$APP_URL" ]] && echo -e "${DIM}Connect apps:   uvx agno connect --url ${APP_URL}${NC}"
-if [[ -n "$APP_URL" && -n "$MCP_CONNECT_SECRET" ]]; then
+if [[ -n "$APP_URL" ]]; then
     echo -e "${DIM}Chat apps:      add ${APP_URL}/mcp as a custom connector in claude.ai / ChatGPT${NC}"
     echo -e "${DIM}                (leave the optional OAuth client ID/secret fields empty).${NC}"
-    echo -e "${DIM}                Then click Connect and approve the consent page with this secret:${NC}"
-    echo -e "${BOLD}                ${MCP_CONNECT_SECRET}${NC}"
+    echo -e "${DIM}                Sign in with Agno and approve the connection.${NC}"
 fi
 echo -e "${DIM}Teardown:       ./scripts/fly/down.sh${NC}"
 echo -e "${DIM}Cost:           ~\$21/mo app (shared-cpu-2x/4GB) + ~\$4/mo Postgres — single${NC}"
