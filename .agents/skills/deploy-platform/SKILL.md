@@ -11,6 +11,10 @@ and deploys, `redeploy.sh` ships code, `env-sync.sh` uploads settings and `down.
 tears everything down. Never print credentials or database passwords.
 The JWT verification key is public and may be shared.
 
+You are done when the deployed platform runs with `RUNTIME_ENV=prd`, `/health` answers,
+`/agents` refuses a request with no token, and the AgentOS UI connects and gets an answer
+from Super Agent. Say which of these you checked yourself and which the person told you.
+
 ## 1. Prepare
 
 - `fly version` and `fly auth whoami` must succeed. Logging in is interactive:
@@ -81,10 +85,13 @@ cluster keeps its version until it is recreated or migrated deliberately.
 
 ## 4. Configure JWT verification
 
-The URL is `https://<app>.fly.dev`. Have the user open
-[os.agno.com](https://os.agno.com/?ref=fly-template), choose **Connect OS** →
-**Live**, enter the URL, turn on token-based authorization (JWT) and copy the
-public key. Live connections are a paid feature. The key goes into the script's
+The URL is `https://<app>.fly.dev`.
+
+In [AgentOS](https://os.agno.com/?ref=fly-template), the person creates a **Live**
+connection with the public URL, enables JWT authorization for it (when connecting, or later
+from the OS Settings page) and copies the public verification key.
+
+Live connections are a paid feature. The key goes into the script’s
 prompt, or into `.env.production` as a quoted multi-line `JWT_VERIFICATION_KEY`
 followed by `./scripts/fly/env-sync.sh`.
 
@@ -99,6 +106,11 @@ followed by `./scripts/fly/env-sync.sh`.
 `fly secrets list` marks values that are set but not yet deployed as staged. Keep one machine as the verified default; multiple replicas need shared coordination. Follow [docs/scaling.md](../../../docs/scaling.md)
 before adding replicas. Rotating the database password is separate from `env-sync.sh`.
 
+To connect Claude or ChatGPT, add `<AGENTOS_URL>/mcp` in the client, sign in with Agno
+and approve the connection. Use the same public origin registered in the AgentOS UI.
+Coding clients can use `uvx agno connect --url <AGENTOS_URL>`. People who previously
+connected with a shared secret will need to reconnect and sign in.
+
 ## 6. Verify and hand over
 
 A finished deploy command is not a working service. Check:
@@ -107,10 +119,19 @@ A finished deploy command is not a working service. Check:
 - `fly logs --no-tail`: `Application startup complete`, the JWT middleware, and no
   `vector`, JWT or database errors.
 - `fly secrets list`: nothing left staged.
-- Over HTTPS: `/health` returns 200; unauthenticated `/agents` and MCP initialize
-  POSTs are rejected, and the POST's `WWW-Authenticate` header carries the Bearer
-  challenge. A plain `GET /mcp` may return public metadata and proves nothing.
-- An authenticated request with an existing token, and the Live OS in the UI.
+- Check the MCP POST's Bearer challenge and exercise an authenticated request with an existing token.
+
+- `/health` answers and `/docs` loads.
+- `/agents` with no token is refused.
+- The AgentOS UI connects and Super Agent answers the person. With sign-in on, a new person
+  has the `member` role, which runs agents but not Super Agent; Super Agent needs the
+  `platform` role. Give it to the people who should have it in the AgentOS UI's user
+  management, or through the `/authz` API.
+- With MCP set up: a POST to `/mcp` with no token is refused and the person's client
+  connects. A plain `GET /mcp` shows nothing either way.
+
+Production has its own database. Agents built by Super Agent locally, documents and CompanyOS
+records are not there until they are added there.
 
 A new `*.fly.dev` name can take minutes to resolve, and resolvers on public or
 captive Wi-Fi can intercept DNS and keep a stale miss. Before suspecting the app,
@@ -123,4 +144,6 @@ Model prompts spend calls; report exactly what ran. Coding agent HTTP runs, dele
 and Company Task completion need separate verification before claiming they work.
 
 Hand over the URL, the results above and the commands in step 5, plus
-`fly logs` and `./scripts/fly/down.sh`. Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.
+`fly logs` and `./scripts/fly/down.sh`.
+
+To enable hosted coding agents, follow [setup-coding-agents](../setup-coding-agents/SKILL.md).
