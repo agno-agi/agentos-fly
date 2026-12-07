@@ -20,15 +20,15 @@ The JWT verification key is public and may be shared.
 - Confirm the Fly organization (`FLY_ORG`, default `personal`) and region
   (`FLY_REGION`, default `iad`). The app and Postgres share both.
 - Create `.env.production` from `example.env` only if it is absent. Have the user
-  add `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` for
-  Claude Engineer, in their editor. Check keys are set without reading values back.
+  add `OPENAI_API_KEY`, and `ANTHROPIC_API_KEY` or `CLAUDE_1_OAUTH_TOKEN` for
+  `claude-1`, in their editor. Check keys are set without reading values back.
   Leave `RUNTIME_ENV` unset; never deploy `dev`.
 - `FLY_*` lines in the env file are deploy settings for `up.sh`; `env-sync.sh`
   does not upload them.
 - Sandboxes: Fly machines have no Docker daemon, so the Docker sandbox cannot run
   there. For hosted isolation, enable `SANDBOX_ENABLED` and set the repository in
   `app/sandbox.py`; `fly.toml` selects AgentCore. Configure its ARN and S3 settings per
-  the [sandbox guide](../../../docs/harnesses.md#aws-agentcore-sandbox). The env file
+  the [sandbox guide](../../../docs/agentcore.md). The env file
   needs `AWS_REGION`, the `AGENTCORE_*` values and the application user's
   `AWS_ACCESS_KEY_ID`/`AWS_SECRET_ACCESS_KEY`, never the provisioning credentials.
   `up.sh` and `env-sync.sh` upload them from the file; shell exports are not used.
@@ -123,7 +123,4 @@ Model prompts spend calls; report exactly what ran. Coding agent HTTP runs, dele
 and Company Task completion need separate verification before claiming they work.
 
 Hand over the URL, the results above and the commands in step 5, plus
-`fly logs` and `./scripts/fly/down.sh`. For browser MCP, use `<AGENTOS_URL>/mcp`
-and tell the user to enter `MCP_CONNECT_SECRET` from `.env.production` on the
-consent page; do not print it. For coding clients, use
-`uvx agno connect --url <AGENTOS_URL>`.
+`fly logs` and `./scripts/fly/down.sh`. Connect the MCP client to `<AGENTOS_URL>/mcp`, sign in with Agno and approve the connection. Use the public origin registered in the AgentOS UI.

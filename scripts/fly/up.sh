@@ -281,7 +281,7 @@ if [[ -z "$MCP_CONNECT_SECRET" ]]; then
     ENV_FILE="${ENV_FILE:-.env.production}"
     [[ -f "$ENV_FILE" ]] || : > "$ENV_FILE"
     persist_env_var MCP_CONNECT_SECRET "$MCP_CONNECT_SECRET" "$ENV_FILE"
-    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Fly secret (shown in the summary below)${NC}"
+    echo -e "${DIM}Generated MCP_CONNECT_SECRET -> ${ENV_FILE} + Fly secret${NC}"
 fi
 
 echo ""
@@ -368,7 +368,7 @@ SECRET_ARGS=(
 # Coding-agent host settings: GitHub access and the AgentCore sandbox. Only values
 # written in the env file are uploaded, as env-sync.sh does — AWS keys exported in
 # this shell are usually provisioning credentials and must stay local.
-for key in GH_TOKEN GITHUB_READ_TOKEN GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME \
+for key in CLAUDE_1_OAUTH_TOKEN CODEX_1_AUTH_JSON CODEX_1_ACCESS_TOKEN GH_TOKEN GITHUB_READ_TOKEN GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME \
     GIT_COMMITTER_EMAIL AWS_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY \
     AGENTCORE_RUNTIME_ARN AGENTCORE_CHECKPOINT_BUCKET AGENTCORE_CHECKPOINT_PREFIX; do
     [[ -n "$ENV_FILE" && -n "${!key}" ]] && grep -qE "^${key}=" "$ENV_FILE" && SECRET_ARGS+=("${key}=${!key}")
@@ -436,11 +436,10 @@ echo -e "${DIM}URL:            ${APP_URL}${NC}"
 echo -e "${DIM}Logs:           ${FLY} logs --app ${APP_NAME}${NC}"
 echo -e "${DIM}Sync env vars:  ./scripts/fly/env-sync.sh${NC}"
 [[ -n "$APP_URL" ]] && echo -e "${DIM}Connect apps:   uvx agno connect --url ${APP_URL}${NC}"
-if [[ -n "$APP_URL" && -n "$MCP_CONNECT_SECRET" ]]; then
+if [[ -n "$APP_URL" ]]; then
     echo -e "${DIM}Chat apps:      add ${APP_URL}/mcp as a custom connector in claude.ai / ChatGPT${NC}"
     echo -e "${DIM}                (leave the optional OAuth client ID/secret fields empty).${NC}"
-    echo -e "${DIM}                Then click Connect and approve the consent page with this secret:${NC}"
-    echo -e "${BOLD}                ${MCP_CONNECT_SECRET}${NC}"
+    echo -e "${DIM}                Sign in with Agno and approve the connection.${NC}"
 fi
 echo -e "${DIM}Teardown:       ./scripts/fly/down.sh${NC}"
 echo -e "${DIM}Cost:           ~\$21/mo app (shared-cpu-2x/4GB) + ~\$4/mo Postgres — single${NC}"
