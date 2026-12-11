@@ -1,6 +1,6 @@
 ---
 name: deploy-platform
-description: Deploy this AgentOS to Fly.io with its deployment scripts, turn on sign-in and check the live platform. Use when the person wants the platform live or in production, wants to redeploy or update what is deployed, or wants a production setting or credential changed.
+description: Deploy this AgentOS to Fly.io with its deployment scripts, configure the public URL for scheduling and MCP sign-in, and check the live platform. Use when the person wants the platform live or in production, wants to redeploy or update what is deployed, or wants a production setting or credential changed.
 ---
 
 # Deploy the platform on Fly.io
@@ -122,6 +122,9 @@ followed by `./scripts/fly/env-sync.sh`.
 
 `fly secrets list` marks values that are set but not yet deployed as staged. Keep one machine as the verified default; multiple replicas need shared coordination. Follow [docs/scaling.md](../../../docs/scaling.md)
 before adding replicas. Rotating the database password is separate from `env-sync.sh`.
+
+Check that `AGENTOS_URL` is the Fly app’s public HTTPS URL without a trailing slash.
+The scheduler and MCP sign-in use this URL.
 
 To connect Claude or ChatGPT, add `<AGENTOS_URL>/mcp` in the client, sign in with Agno
 and approve the connection. Use the same public origin registered in the AgentOS UI.
